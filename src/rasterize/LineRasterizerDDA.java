@@ -3,7 +3,6 @@ package rasterize;
 import raster.Raster;
 
 public class LineRasterizerDDA extends LineRasterizer{
-    private static final int BILA = 0xFFFFFF;
     public LineRasterizerDDA(Raster raster) {
         super(raster);
     }
@@ -19,7 +18,7 @@ public class LineRasterizerDDA extends LineRasterizer{
         double yInc = (double)dy/pocetKroku;
 
         if (pocetKroku == 0) {
-            raster.setPixel(x1, y1, BILA);
+            raster.setPixel(x1, y1, color);
             return;
         }
 
