@@ -23,7 +23,7 @@ public class LineRasterizerDDA extends LineRasterizer{
         }
 
         for (int i = 0; i <= pocetKroku; i++){
-            raster.setPixel((int)Math.round(x),(int)Math.round(y),BILA);
+            raster.setPixel((int)Math.round(x),(int)Math.round(y),color);
             x = x+xInc;
             y = y+yInc;
         }
