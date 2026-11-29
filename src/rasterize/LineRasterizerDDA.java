@@ -1,3 +1,6 @@
+/**
+ * Rasterizace úsečky algoritmem DDA (Digital Differential Analyzer).
+ */
 package rasterize;
 
 import raster.Raster;
