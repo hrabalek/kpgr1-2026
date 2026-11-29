@@ -2,17 +2,16 @@ package controller;
 
 
 import clip.CohenSutherland;
+import clip.PolygonClipper;
 import model.Point;
 import model.Polygon;
-import rasterize.PolygonRasterizer;
+import rasterize.*;
 import view.Panel;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import rasterize.LineRasterizer;
-import rasterize.LineRasterizerDDA;
-import rasterize.SeedFiller;
+
 import model.Line;
 import java.util.List;
 import java.util.ArrayList;
@@ -28,11 +27,15 @@ public class Controller2D {
     private final PolygonRasterizer polygonRasterizer;
     private final SeedFiller seedFiller;
     private final List<Point> seeds = new ArrayList<>();
-    private enum Mode { LINE, POLYGON, FILL };
+    private enum Mode { LINE, POLYGON, FILL }
     private Mode mode = Mode.LINE;
     private boolean borderMode;
     private final CohenSutherland clipper = new CohenSutherland(200, 150, 600, 450);
     private boolean clipMode = false;
+    private final Polygon clipPolygon = new Polygon();
+    private final PolygonClipper polygonClipper;
+    private final ScanLineFiller scanLineFiller;
+    private boolean scanLineMode = false;
 
 
     public Controller2D(Panel panel) {
@@ -40,6 +43,13 @@ public class Controller2D {
         this.rasterizer = new LineRasterizerDDA(panel.getRaster());
         this.polygonRasterizer = new PolygonRasterizer(rasterizer);
         this.seedFiller = new SeedFiller(panel.getRaster());
+        clipPolygon.addPoint(new Point(400, 120));
+        clipPolygon.addPoint(new Point(620, 260));
+        clipPolygon.addPoint(new Point(540, 480));
+        clipPolygon.addPoint(new Point(260, 480));
+        clipPolygon.addPoint(new Point(180, 260));
+        this.polygonClipper = new PolygonClipper(clipPolygon);
+        this.scanLineFiller = new ScanLineFiller(panel.getRaster());
         initListeners();
     }
 
@@ -119,6 +129,10 @@ public class Controller2D {
                     clipMode = !clipMode;
                     drawScene();
                 }
+                if(e.getKeyCode() == KeyEvent.VK_S){
+                    scanLineMode = !scanLineMode;
+                    drawScene();
+                }
             }
         });
     }
@@ -151,7 +165,20 @@ public class Controller2D {
             }
         }
 
-        polygonRasterizer.rasterize(polygon);
+        if (clipMode) {
+            rasterizer.setColor(0x00FFFF);
+            polygonRasterizer.rasterize(clipPolygon);
+            rasterizer.setColor(0x808080);
+            polygonRasterizer.rasterize(polygon);
+            rasterizer.setColor(0xFF0000);
+            polygonRasterizer.rasterize(polygonClipper.clip(polygon));
+            rasterizer.setColor(0xFFFFFF);
+        } else {
+            if (scanLineMode) {
+                scanLineFiller.fill(polygon, 0xFFFF00);
+            }
+            polygonRasterizer.rasterize(polygon);
+        }
 
         for (Point seed : seeds) {
             if (borderMode) {
