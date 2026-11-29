@@ -1,6 +1,7 @@
 package controller;
 
 
+import clip.CohenSutherland;
 import model.Point;
 import model.Polygon;
 import rasterize.PolygonRasterizer;
@@ -30,6 +31,8 @@ public class Controller2D {
     private enum Mode { LINE, POLYGON, FILL };
     private Mode mode = Mode.LINE;
     private boolean borderMode;
+    private final CohenSutherland clipper = new CohenSutherland(200, 150, 600, 450);
+    private boolean clipMode = false;
 
 
     public Controller2D(Panel panel) {
@@ -110,17 +113,44 @@ public class Controller2D {
                 }
                 if(e.getKeyCode() == KeyEvent.VK_B){
                     borderMode = !borderMode;
+                    drawScene();
+                }
+                if(e.getKeyCode() == KeyEvent.VK_K){
+                    clipMode = !clipMode;
+                    drawScene();
                 }
             }
         });
     }
 
     private void drawScene() {
-        rasterizer.setColor(0xFFFFFF);
         panel.getRaster().clear();
-        for (Line line : lines) {
-            rasterizer.rasterize(line.getX1(), line.getY1(), line.getX2(), line.getY2());
+        rasterizer.setColor(0xFFFFFF);
+
+        if (clipMode) {
+            rasterizer.setColor(0x0000FF);
+            rasterizer.rasterize(200, 150, 600, 150);
+            rasterizer.rasterize(600, 150, 600, 450);
+            rasterizer.rasterize(600, 450, 200, 450);
+            rasterizer.rasterize(200, 450, 200, 150);
+
+            for (Line line : lines) {
+                rasterizer.setColor(0x808080);
+                rasterizer.rasterize(line.getX1(), line.getY1(), line.getX2(), line.getY2());
+
+                Line clipped = clipper.clip(line);
+                if (clipped != null) {
+                    rasterizer.setColor(0xFF0000);
+                    rasterizer.rasterize(clipped.getX1(), clipped.getY1(), clipped.getX2(), clipped.getY2());
+                }
+            }
+            rasterizer.setColor(0xFFFFFF);
+        } else {
+            for (Line line : lines) {
+                rasterizer.rasterize(line.getX1(), line.getY1(), line.getX2(), line.getY2());
+            }
         }
+
         polygonRasterizer.rasterize(polygon);
 
         for (Point seed : seeds) {
@@ -130,6 +160,7 @@ public class Controller2D {
                 seedFiller.fillBackground(seed.getX(), seed.getY(), 0x00FF00);
             }
         }
+
         panel.repaint();
     }
     private void drawPolygonPreview(int x, int y) {
