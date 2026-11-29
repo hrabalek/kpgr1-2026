@@ -3,19 +3,18 @@ package controller;
 
 import clip.CohenSutherland;
 import clip.PolygonClipper;
+import model.Line;
 import model.Point;
 import model.Polygon;
 import rasterize.*;
 import view.Panel;
+
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-
-import model.Line;
-import java.util.List;
 import java.util.ArrayList;
-
+import java.util.List;
 
 
 public class Controller2D {
@@ -27,10 +26,24 @@ public class Controller2D {
     private final PolygonRasterizer polygonRasterizer;
     private final SeedFiller seedFiller;
     private final List<Point> seeds = new ArrayList<>();
-    private enum Mode { LINE, POLYGON, FILL }
+
+    private static final int CLIP_X_MIN = 200, CLIP_Y_MIN = 150, CLIP_X_MAX = 600, CLIP_Y_MAX = 450;
+    private static final int COLOR_LINE = 0xFFFFFF;
+    private static final int COLOR_SEED_FILL = 0x00FF00;
+    private static final int COLOR_CLIP_POLYGON = 0x00FFFF;
+    private static final int COLOR_SCANLINE_FILL = 0xFFFF00;
+    private static final int COLOR_CLIP_BORDER = 0x0000FF;
+    private static final int COLOR_CLIPPED = 0XFF0000;
+    private static final int COLOR_NOT_CLIPPED = 0X808080;
+
+
+
+
+    private enum Mode {LINE, POLYGON, FILL}
+
     private Mode mode = Mode.LINE;
     private boolean borderMode;
-    private final CohenSutherland clipper = new CohenSutherland(200, 150, 600, 450);
+    private final CohenSutherland clipper = new CohenSutherland(CLIP_X_MIN, CLIP_Y_MIN, CLIP_X_MAX, CLIP_Y_MAX);
     private boolean clipMode = false;
     private final Polygon clipPolygon = new Polygon();
     private final PolygonClipper polygonClipper;
@@ -59,7 +72,7 @@ public class Controller2D {
             @Override
             public void mousePressed(MouseEvent e) {
                 if (mode == Mode.POLYGON) {
-                    drawPolygonPreview(e.getX(),e.getY());
+                    drawPolygonPreview(e.getX(), e.getY());
                 } else if (mode == Mode.FILL) {
                     seeds.add(new Point(e.getX(), e.getY()));
                     drawScene();
@@ -70,31 +83,29 @@ public class Controller2D {
             }
 
             @Override
-            public void mouseDragged(MouseEvent e){
+            public void mouseDragged(MouseEvent e) {
                 if (mode == Mode.POLYGON) {
-                    drawPolygonPreview(e.getX(),e.getY());
+                    drawPolygonPreview(e.getX(), e.getY());
                 } else if (mode == Mode.FILL) {
                     return;
                 } else {
                     drawScene();
-                    Point konec = getEndPoint(e);
-                    rasterizer.rasterize(startX,startY, konec.getX(), konec.getY());
+                    Point end = getEndPoint(e);
+                    rasterizer.rasterize(startX, startY, end.getX(), end.getY());
                     panel.repaint();
                 }
             }
 
             @Override
-            public void mouseReleased(MouseEvent e){
-                if (mode == Mode.POLYGON){
+            public void mouseReleased(MouseEvent e) {
+                if (mode == Mode.POLYGON) {
                     polygon.addPoint(new Point(e.getX(), e.getY()));
                     drawScene();
-                }
-                else if (mode == Mode.FILL) {
+                } else if (mode == Mode.FILL) {
                     return;
-                }
-                else {
-                    Point konec = getEndPoint(e);
-                    Line line = new Line(startX,startY, konec.getX(), konec.getY());
+                } else {
+                    Point end = getEndPoint(e);
+                    Line line = new Line(startX, startY, end.getX(), end.getY());
                     lines.add(line);
                     drawScene();
                 }
@@ -106,30 +117,35 @@ public class Controller2D {
         panel.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode() == KeyEvent.VK_C){
+                if (e.getKeyCode() == KeyEvent.VK_C) {
                     lines.clear();
                     polygon.clear();
                     seeds.clear();
+                    mode = Mode.LINE;
+                    borderMode = false;
+                    clipMode = false;
+                    scanLineMode = false;
                     drawScene();
                 }
-                if(e.getKeyCode() == KeyEvent.VK_P){
+                if (e.getKeyCode() == KeyEvent.VK_P) {
                     mode = Mode.POLYGON;
                 }
-                if(e.getKeyCode() == KeyEvent.VK_L){
+                if (e.getKeyCode() == KeyEvent.VK_L) {
                     mode = Mode.LINE;
                 }
-                if(e.getKeyCode() == KeyEvent.VK_F){
+                if (e.getKeyCode() == KeyEvent.VK_F) {
                     mode = Mode.FILL;
                 }
-                if(e.getKeyCode() == KeyEvent.VK_B){
+                if (e.getKeyCode() == KeyEvent.VK_B) {
                     borderMode = !borderMode;
                     drawScene();
                 }
-                if(e.getKeyCode() == KeyEvent.VK_K){
+                if (e.getKeyCode() == KeyEvent.VK_K) {
                     clipMode = !clipMode;
+                    seeds.clear();
                     drawScene();
                 }
-                if(e.getKeyCode() == KeyEvent.VK_S){
+                if (e.getKeyCode() == KeyEvent.VK_S) {
                     scanLineMode = !scanLineMode;
                     drawScene();
                 }
@@ -139,26 +155,26 @@ public class Controller2D {
 
     private void drawScene() {
         panel.getRaster().clear();
-        rasterizer.setColor(0xFFFFFF);
+        rasterizer.setColor(COLOR_LINE);
 
         if (clipMode) {
-            rasterizer.setColor(0x0000FF);
-            rasterizer.rasterize(200, 150, 600, 150);
-            rasterizer.rasterize(600, 150, 600, 450);
-            rasterizer.rasterize(600, 450, 200, 450);
-            rasterizer.rasterize(200, 450, 200, 150);
+            rasterizer.setColor(COLOR_CLIP_BORDER);
+            rasterizer.rasterize(CLIP_X_MIN, CLIP_Y_MIN, CLIP_X_MAX, CLIP_Y_MIN);
+            rasterizer.rasterize(CLIP_X_MAX, CLIP_Y_MIN, CLIP_X_MAX, CLIP_Y_MAX);
+            rasterizer.rasterize(CLIP_X_MAX, CLIP_Y_MAX, CLIP_X_MIN, CLIP_Y_MAX);
+            rasterizer.rasterize(CLIP_X_MIN, CLIP_Y_MAX, CLIP_X_MIN, CLIP_Y_MIN);
 
             for (Line line : lines) {
-                rasterizer.setColor(0x808080);
+                rasterizer.setColor(COLOR_NOT_CLIPPED);
                 rasterizer.rasterize(line.getX1(), line.getY1(), line.getX2(), line.getY2());
 
                 Line clipped = clipper.clip(line);
                 if (clipped != null) {
-                    rasterizer.setColor(0xFF0000);
+                    rasterizer.setColor(COLOR_CLIPPED);
                     rasterizer.rasterize(clipped.getX1(), clipped.getY1(), clipped.getX2(), clipped.getY2());
                 }
             }
-            rasterizer.setColor(0xFFFFFF);
+            rasterizer.setColor(COLOR_LINE);
         } else {
             for (Line line : lines) {
                 rasterizer.rasterize(line.getX1(), line.getY1(), line.getX2(), line.getY2());
@@ -166,42 +182,43 @@ public class Controller2D {
         }
 
         if (clipMode) {
-            rasterizer.setColor(0x00FFFF);
+            rasterizer.setColor(COLOR_CLIP_POLYGON);
             polygonRasterizer.rasterize(clipPolygon);
-            rasterizer.setColor(0x808080);
+            rasterizer.setColor(COLOR_NOT_CLIPPED);
             polygonRasterizer.rasterize(polygon);
-            rasterizer.setColor(0xFF0000);
+            rasterizer.setColor(COLOR_CLIPPED);
             polygonRasterizer.rasterize(polygonClipper.clip(polygon));
-            rasterizer.setColor(0xFFFFFF);
+            rasterizer.setColor(COLOR_LINE);
         } else {
             if (scanLineMode) {
-                scanLineFiller.fill(polygon, 0xFFFF00);
+                scanLineFiller.fill(polygon, COLOR_SCANLINE_FILL);
             }
             polygonRasterizer.rasterize(polygon);
         }
 
         for (Point seed : seeds) {
             if (borderMode) {
-                seedFiller.fillBorder(seed.getX(), seed.getY(), 0x00FF00, 0xFFFFFF);
+                seedFiller.fillBorder(seed.getX(), seed.getY(), COLOR_SEED_FILL, COLOR_LINE);
             } else {
-                seedFiller.fillBackground(seed.getX(), seed.getY(), 0x00FF00);
+                seedFiller.fillBackground(seed.getX(), seed.getY(), COLOR_SEED_FILL);
             }
         }
 
         panel.repaint();
     }
+
     private void drawPolygonPreview(int x, int y) {
         polygon.addPoint(new Point(x, y));
         drawScene();
         polygon.removeLastPoint();
     }
 
-    private Point getEndPoint(MouseEvent e){
+    private Point getEndPoint(MouseEvent e) {
         int x = e.getX();
         int y = e.getY();
 
         if (!e.isShiftDown()) {
-            return new Point(x,y);
+            return new Point(x, y);
         }
 
         int dx = x - startX;
@@ -209,13 +226,13 @@ public class Controller2D {
         int adx = Math.abs(dx);
         int ady = Math.abs(dy);
 
-        double vodorovna = ady;
-        double svisla = adx;
-        double uhlopricna = Math.abs(adx - ady) / Math.sqrt(2);
+        double horizontal = ady;
+        double vertical = adx;
+        double diagonal = Math.abs(adx - ady) / Math.sqrt(2);
 
-        if (vodorovna <= svisla && vodorovna <= uhlopricna) {
+        if (horizontal <= vertical && horizontal <= diagonal) {
             return new Point(x, startY);
-        } else if (svisla <= uhlopricna) {
+        } else if (vertical <= diagonal) {
             return new Point(startX, y);
         } else {
             int d = (adx + ady) / 2;

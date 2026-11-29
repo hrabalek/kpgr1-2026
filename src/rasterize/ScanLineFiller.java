@@ -49,9 +49,7 @@ public class ScanLineFiller {
 
             for (Line e : edges) {
                 if (y >= e.getY1() && y < e.getY2()) {
-                    double x = e.getX1()
-                            + (double) (y - e.getY1()) * (e.getX2() - e.getX1())
-                            / (e.getY2() - e.getY1());
+                    double x = e.getX1() + (double) (y - e.getY1()) * (e.getX2() - e.getX1()) / (e.getY2() - e.getY1());
                     intersections.add(x);
                 }
             }

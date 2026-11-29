@@ -2,26 +2,27 @@ package rasterize;
 
 import model.Point;
 import raster.Raster;
+
 import java.util.ArrayDeque;
 
 public class SeedFiller {
     private final Raster raster;
 
-    public SeedFiller(Raster raster){
+    public SeedFiller(Raster raster) {
         this.raster = raster;
     }
 
-    public void fillBackground(int x, int y, int fillColor){
+    public void fillBackground(int x, int y, int fillColor) {
         if (x < 0 || x >= raster.getWidth() || y < 0 || y >= raster.getHeight()) {
             return;
         }
-        int pozadi = (raster.getPixel(x, y));
-        if (pozadi == fillColor){
+        int background = (raster.getPixel(x, y));
+        if (background == fillColor) {
             return;
         }
         ArrayDeque<Point> pixels = new ArrayDeque<>();
         pixels.push(new Point(x, y));
-        while (!pixels.isEmpty()){
+        while (!pixels.isEmpty()) {
             Point p = pixels.pop();
             int px = p.getX();
             int py = p.getY();
@@ -29,24 +30,25 @@ public class SeedFiller {
             if (px < 0 || px >= raster.getWidth() || py < 0 || py >= raster.getHeight()) {
                 continue;
             }
-            if (raster.getPixel(px, py) != pozadi) {
+            if (raster.getPixel(px, py) != background) {
                 continue;
             }
 
             raster.setPixel(px, py, fillColor);
-            pixels.push(new Point(px +1, py));
+            pixels.push(new Point(px + 1, py));
             pixels.push(new Point(px - 1, py));
-            pixels.push(new Point(px, py +1));
+            pixels.push(new Point(px, py + 1));
             pixels.push(new Point(px, py - 1));
-            }
         }
-    public void fillBorder(int x, int y, int fillColor, int borderColor){
+    }
+
+    public void fillBorder(int x, int y, int fillColor, int borderColor) {
         if (x < 0 || x >= raster.getWidth() || y < 0 || y >= raster.getHeight()) {
             return;
         }
         ArrayDeque<Point> pixels = new ArrayDeque<>();
         pixels.push(new Point(x, y));
-        while (!pixels.isEmpty()){
+        while (!pixels.isEmpty()) {
             Point p = pixels.pop();
             int px = p.getX();
             int py = p.getY();
@@ -62,9 +64,9 @@ public class SeedFiller {
             }
 
             raster.setPixel(px, py, fillColor);
-            pixels.push(new Point(px +1, py));
+            pixels.push(new Point(px + 1, py));
             pixels.push(new Point(px - 1, py));
-            pixels.push(new Point(px, py +1));
+            pixels.push(new Point(px, py + 1));
             pixels.push(new Point(px, py - 1));
         }
 

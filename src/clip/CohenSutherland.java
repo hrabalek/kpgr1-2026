@@ -6,7 +6,7 @@ public class CohenSutherland {
     private static final int INSIDE = 0, LEFT = 1, RIGHT = 2, BOTTOM = 4, TOP = 8;
     private final int xMin, yMin, xMax, yMax;
 
-    public CohenSutherland(int xMin, int yMin, int xMax, int yMax){
+    public CohenSutherland(int xMin, int yMin, int xMax, int yMax) {
         this.xMin = xMin;
         this.yMin = yMin;
         this.xMax = xMax;
