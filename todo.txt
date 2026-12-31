@@ -1,0 +1,4 @@
+1. solid - vertex buffer, index buffer
+2. Modelovací transformace = model space -> world space
+3.Nastavit kameru - pohledová transformace world space -> view space
+4. Projekční transformace
