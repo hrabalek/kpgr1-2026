@@ -27,49 +27,63 @@ public class Renderer {
                 && 0 <= p.getZ() && p.getZ() <= w;
     }
 
-    public void render(Solid solid){
-        lineRasterizer.setColor(solid.getColor().getRGB());
-        for(int i = 0; i < solid.getIndexBuffer().size() -1; i+=2){
-            int indexA = solid.getIndexBuffer().get(i);
-            int indexB = solid.getIndexBuffer().get(i+1);
+    public void render(Solid solid) {
+        render(solid, solid.getColor().getRGB());
+    }
 
-            Point3D pointA = solid.getVertexBuffer().get(indexA);
-            Point3D pointB = solid.getVertexBuffer().get(indexB);
+    public void render(Solid solid, int color) {
+        lineRasterizer.setColor(color);
+        Mat4 model = solid.getModel();
 
-            //Model space -> world space
-            pointA = pointA.mul(solid.getModel());
-            pointB = pointB.mul(solid.getModel());
-
-            //World space -> view space
-            pointA = pointA.mul(view);
-            pointB = pointB.mul(view);
-
-            //View space -> clip space
-            pointA = pointA.mul(proj);
-            pointB = pointB.mul(proj);
+        for (int i = 0; i < solid.getIndexBuffer().size() - 1; i += 2) {
+            Vec3D a = toScreen(solid.getVertexBuffer().get(solid.getIndexBuffer().get(i)), model);
+            Vec3D b = toScreen(solid.getVertexBuffer().get(solid.getIndexBuffer().get(i + 1)), model);
 
             // Přísné ořezání: hrana, která není celá v zobrazovacím objemu, se zahodí
-            if (!isInside(pointA) || !isInside(pointB)) {
+            if (a == null || b == null) {
                 continue;
             }
 
-            //dehomogenizace
-            Vec3D vecA = pointA.mul(1/ pointA.getW()).ignoreW();
-            Vec3D vecB = pointB.mul(1/ pointB.getW()).ignoreW();
-
-            //Transformace do okna obrazovky
-            vecA = transformToWindow(vecA);
-            vecB = transformToWindow(vecB);
-
             lineRasterizer.rasterize(
-                    (int) Math.round(vecA.getX()),
-                    (int) Math.round(vecA.getY()),
-                    (int) Math.round(vecB.getX()),
-                    (int) Math.round(vecB.getY())
-
-            );
+                    (int) Math.round(a.getX()), (int) Math.round(a.getY()),
+                    (int) Math.round(b.getX()), (int) Math.round(b.getY()));
         }
+    }
 
+    // Celý řetěz transformací jednoho bodu: model → view → projekce → ořezání → dehomogenizace → okno
+    private Vec3D toScreen(Point3D p, Mat4 model) {
+        Point3D clip = p.mul(model).mul(view).mul(proj);
+        if (!isInside(clip)) {
+            return null;
+        }
+        Vec3D ndc = clip.mul(1 / clip.getW()).ignoreW();
+        return transformToWindow(ndc);
+    }
+
+    // Nejmenší vzdálenost (v pixelech) bodu (mx, my) od viditelných hran tělesa
+    public double distanceTo(Solid solid, int mx, int my) {
+        Mat4 model = solid.getModel();
+        double best = Double.MAX_VALUE;
+
+        for (int i = 0; i < solid.getIndexBuffer().size() - 1; i += 2) {
+            Vec3D a = toScreen(solid.getVertexBuffer().get(solid.getIndexBuffer().get(i)), model);
+            Vec3D b = toScreen(solid.getVertexBuffer().get(solid.getIndexBuffer().get(i + 1)), model);
+            if (a == null || b == null) {
+                continue;
+            }
+            best = Math.min(best, distancePointSegment(mx, my, a.getX(), a.getY(), b.getX(), b.getY()));
+        }
+        return best;
+    }
+
+    // Vzdálenost bodu P od úsečky AB
+    private double distancePointSegment(double px, double py, double ax, double ay, double bx, double by) {
+        double dx = bx - ax, dy = by - ay;
+        double lenSq = dx * dx + dy * dy;
+        double t = (lenSq == 0) ? 0 : ((px - ax) * dx + (py - ay) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        double cx = ax + t * dx, cy = ay + t * dy;
+        return Math.hypot(px - cx, py - cy);
     }
     public Vec3D transformToWindow(Vec3D vec){
         return vec.mul(new Vec3D(1,-1,1))

@@ -3,14 +3,9 @@ package controller;
 import rasterize.LineRasterizer;
 import rasterize.LineRasterizerDDA;
 import renderer.Renderer;
-import solid.Axis;
-import solid.Solid;
-import transforms.Camera;
-import transforms.Mat4;
-import transforms.Mat4PerspRH;
-import transforms.Vec3D;
+import solid.*;
+import transforms.*;
 import view.Panel;
-import solid.Arrow;
 
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -29,11 +24,18 @@ public class Controller3D {
     private Camera camera;
     private Mat4 proj;
     private Renderer renderer;
+    private Mat4 perspProj;
+    private Mat4 orthoProj;
+    private boolean perspective = true;
 
     private static final double MOVE_SPEED = 0.1;
     private static final double TURN_SPEED = Math.toRadians(5);
     private static final double MOUSE_SENSITIVITY = 0.005;
     private int lastX, lastY;
+    private Solid selected = null;
+    private static final double PICK_DISTANCE = 8;   // px
+    private static final double MOVE_STEP = 0.1;
+    private static final double ROT_STEP = Math.toRadians(10);
 
     public Controller3D(Panel panel) {
         this.panel = panel;
@@ -43,8 +45,10 @@ public class Controller3D {
                 .withAzimuth(Math.toRadians(90))
                 .withZenith(Math.toRadians(-22))
                 .withFirstPerson(true);
-        this.proj = new Mat4PerspRH(Math.toRadians(90),panel.getRaster().getHeight() / (double)panel.getRaster().getWidth(),0.1,100);
-
+        double aspect = panel.getRaster().getHeight() / (double) panel.getRaster().getWidth();
+        perspProj = new Mat4PerspRH(Math.toRadians(90), aspect, 0.1, 100);
+        orthoProj = new Mat4OrthoRH(4, 4 * aspect, 0.1, 100);
+        proj = perspProj;
         renderer = new Renderer(
                 panel.getRaster().getWidth(),
                 panel.getRaster().getHeight(),
@@ -58,16 +62,46 @@ public class Controller3D {
         axes.add(new Axis(0, 1, 0, 0x00FF00));
         axes.add(new Axis(0, 0, 1, 0x0000FF));
 
-        solids.add(new Arrow());
+        Solid pyramid = new Pyramid();
+        pyramid.translate(-1.5, 0, 0);
+        solids.add(pyramid);
+
+        Solid cone = new Cone(16);
+        cone.translate(0, 1, 0);
+        solids.add(cone);
+
+        Solid sphere = new Sphere(8, 16);
+        sphere.translate(1.5, 0, 0.5);
+        solids.add(sphere);
+
         initListeners();
         drawScene();
-
     }
 
     private void updateCamera(Camera newCamera) {
         camera = newCamera;
         renderer.setView(camera.getViewMatrix());
         drawScene();
+    }
+    private boolean transformSelected(int key) {
+        switch (key) {
+            case KeyEvent.VK_J -> selected.translate(-MOVE_STEP, 0, 0);
+            case KeyEvent.VK_L -> selected.translate(MOVE_STEP, 0, 0);
+            case KeyEvent.VK_K -> selected.translate(0, -MOVE_STEP, 0);
+            case KeyEvent.VK_I -> selected.translate(0, MOVE_STEP, 0);
+            case KeyEvent.VK_U -> selected.translate(0, 0, -MOVE_STEP);
+            case KeyEvent.VK_O -> selected.translate(0, 0, MOVE_STEP);
+            case KeyEvent.VK_R -> selected.rotate(-ROT_STEP, 0, 0);
+            case KeyEvent.VK_T -> selected.rotate(ROT_STEP, 0, 0);
+            case KeyEvent.VK_F -> selected.rotate(0, -ROT_STEP, 0);
+            case KeyEvent.VK_G -> selected.rotate(0, ROT_STEP, 0);
+            case KeyEvent.VK_V -> selected.rotate(0, 0, -ROT_STEP);
+            case KeyEvent.VK_B -> selected.rotate(0, 0, ROT_STEP);
+            case KeyEvent.VK_N -> selected.scale(0.9);
+            case KeyEvent.VK_M -> selected.scale(1.1);
+            default -> { return false; }
+        }
+        return true;
     }
 
     private void initListeners() {
@@ -76,6 +110,17 @@ public class Controller3D {
             public void mousePressed(MouseEvent e) {
                 lastX = e.getX();
                 lastY = e.getY();
+                Solid nearest = null;
+                double nearestDist = PICK_DISTANCE;
+                for (Solid s : solids) {
+                    double d = renderer.distanceTo(s, e.getX(), e.getY());
+                    if (d < nearestDist) {
+                        nearestDist = d;
+                        nearest = s;
+                    }
+                }
+                selected = nearest;   // klik mimo tělesa výběr zruší
+                drawScene();
             }
 
             @Override
@@ -99,6 +144,10 @@ public class Controller3D {
         panel.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
+                if (selected != null && transformSelected(e.getKeyCode())) {
+                    drawScene();
+                    return;
+                }
                 switch (e.getKeyCode()) {
                     case KeyEvent.VK_W -> updateCamera(camera.forward(MOVE_SPEED));
                     case KeyEvent.VK_S -> updateCamera(camera.backward(MOVE_SPEED));
@@ -108,6 +157,12 @@ public class Controller3D {
                     case KeyEvent.VK_E -> updateCamera(camera.addAzimuth(-TURN_SPEED));
                     case KeyEvent.VK_SHIFT -> updateCamera(camera.up(MOVE_SPEED));
                     case KeyEvent.VK_CONTROL -> updateCamera(camera.down(MOVE_SPEED));
+                    case KeyEvent.VK_P -> {
+                        perspective = !perspective;
+                        proj = perspective ? perspProj : orthoProj;
+                        renderer.setProj(proj);
+                        drawScene();
+                    }
                 }
             }
         });
@@ -118,7 +173,11 @@ public class Controller3D {
             renderer.render(axis);
         }
         for (Solid solid : solids) {
-            renderer.render(solid);
+            if (solid == selected) {
+                renderer.render(solid, 0xFFFF00);
+            } else {
+                renderer.render(solid);
+            }
         }
         panel.repaint();
     }
