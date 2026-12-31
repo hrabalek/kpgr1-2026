@@ -18,6 +18,7 @@ import java.util.List;
 public class Controller3D {
     private final List<Solid> axes = new ArrayList<>();
     private final List<Solid> solids = new ArrayList<>();
+    private final List<Solid> curves = new ArrayList<>();
     private final Panel panel;
     private LineRasterizer lineRasterizer;
 
@@ -58,6 +59,7 @@ public class Controller3D {
         );
         camera = camera.forward(0.1);
 
+
         axes.add(new Axis(1, 0, 0, 0xFF0000));
         axes.add(new Axis(0, 1, 0, 0x00FF00));
         axes.add(new Axis(0, 0, 1, 0x0000FF));
@@ -73,6 +75,22 @@ public class Controller3D {
         Solid sphere = new Sphere(8, 16);
         sphere.translate(1.5, 0, 0.5);
         solids.add(sphere);
+
+        Point3D start = new Point3D(-0.5, -0.5, 0);
+        Point3D end   = new Point3D( 0.5,  0.5, 0);
+        Point3D c1    = new Point3D(-0.5,  0.5, 1.2);
+        Point3D c2    = new Point3D( 0.5, -0.5, 1.2);
+
+        curves.add(new CubicCurve(Cubic.BEZIER, start, c1, c2, end, 50, 0xFF8800));
+
+        curves.add(new CubicCurve(Cubic.FERGUSON, start, end,
+                new Point3D(0, 3, 3), new Point3D(3, 0, -3), 50, 0x00FFFF));         // azurová
+
+        curves.add(new CubicCurve(Cubic.COONS, start, c1, c2, end, 50, 0xFF00FF));
+        curves.add(new Polyline(0x606060, start, c1, c2, end));
+        for (Solid curve : curves) {
+            curve.setParent(pyramid);
+        }
 
         initListeners();
         drawScene();
@@ -177,6 +195,22 @@ public class Controller3D {
                 renderer.render(solid, 0xFFFF00);
             } else {
                 renderer.render(solid);
+            }
+        }
+        for (Solid curve : curves) {
+            renderer.render(curve);
+        }
+        if (selected != null) {
+            Point3D c = selected.getCenter();
+            double size = 0.3;
+            Solid[] gizmo = {
+                    new Axis(size, 0, 0, 0xFF0000),
+                    new Axis(0, size, 0, 0x00FF00),
+                    new Axis(0, 0, size, 0x0000FF)
+            };
+            for (Solid g : gizmo) {
+                g.translate(c.getX(), c.getY(), c.getZ());
+                renderer.render(g);
             }
         }
         panel.repaint();
