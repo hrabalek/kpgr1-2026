@@ -20,6 +20,12 @@ public class Renderer {
         this.view = view;
         this.proj = proj;
     }
+    private boolean isInside(Point3D p) {
+        double w = p.getW();
+        return -w <= p.getX() && p.getX() <= w
+                && -w <= p.getY() && p.getY() <= w
+                && 0 <= p.getZ() && p.getZ() <= w;
+    }
 
     public void render(Solid solid){
         lineRasterizer.setColor(solid.getColor().getRGB());
@@ -42,7 +48,10 @@ public class Renderer {
             pointA = pointA.mul(proj);
             pointB = pointB.mul(proj);
 
-            //TODO: Ořezání (velmifastclip)
+            // Přísné ořezání: hrana, která není celá v zobrazovacím objemu, se zahodí
+            if (!isInside(pointA) || !isInside(pointB)) {
+                continue;
+            }
 
             //dehomogenizace
             Vec3D vecA = pointA.mul(1/ pointA.getW()).ignoreW();
@@ -72,5 +81,8 @@ public class Renderer {
     }
     public void setView(Mat4 view) {
         this.view = view;
+    }
+    public void setProj(Mat4 proj) {
+        this.proj = proj;
     }
 }

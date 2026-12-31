@@ -12,6 +12,8 @@ import transforms.Vec3D;
 import view.Panel;
 import solid.Arrow;
 
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -27,6 +29,11 @@ public class Controller3D {
     private Camera camera;
     private Mat4 proj;
     private Renderer renderer;
+
+    private static final double MOVE_SPEED = 0.1;
+    private static final double TURN_SPEED = Math.toRadians(5);
+    private static final double MOUSE_SENSITIVITY = 0.005;
+    private int lastX, lastY;
 
     public Controller3D(Panel panel) {
         this.panel = panel;
@@ -45,6 +52,7 @@ public class Controller3D {
                 camera.getViewMatrix(),
                 proj
         );
+        camera = camera.forward(0.1);
 
         axes.add(new Axis(1, 0, 0, 0xFF0000));
         axes.add(new Axis(0, 1, 0, 0x00FF00));
@@ -56,11 +64,51 @@ public class Controller3D {
 
     }
 
+    private void updateCamera(Camera newCamera) {
+        camera = newCamera;
+        renderer.setView(camera.getViewMatrix());
+        drawScene();
+    }
+
     private void initListeners() {
-        panel.addMouseListener(new MouseAdapter() {
+        MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
+                lastX = e.getX();
+                lastY = e.getY();
+            }
 
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                int dx = e.getX() - lastX;
+                int dy = e.getY() - lastY;
+                lastX = e.getX();
+                lastY = e.getY();
+
+                double zenith = camera.getZenith() - dy * MOUSE_SENSITIVITY;
+                zenith = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, zenith));
+
+                updateCamera(camera
+                        .addAzimuth(-dx * MOUSE_SENSITIVITY)
+                        .withZenith(zenith));
+            }
+        };
+        panel.addMouseListener(mouse);
+        panel.addMouseMotionListener(mouse);
+
+        panel.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                switch (e.getKeyCode()) {
+                    case KeyEvent.VK_W -> updateCamera(camera.forward(MOVE_SPEED));
+                    case KeyEvent.VK_S -> updateCamera(camera.backward(MOVE_SPEED));
+                    case KeyEvent.VK_A -> updateCamera(camera.left(MOVE_SPEED));
+                    case KeyEvent.VK_D -> updateCamera(camera.right(MOVE_SPEED));
+                    case KeyEvent.VK_Q -> updateCamera(camera.addAzimuth(TURN_SPEED));
+                    case KeyEvent.VK_E -> updateCamera(camera.addAzimuth(-TURN_SPEED));
+                    case KeyEvent.VK_SHIFT -> updateCamera(camera.up(MOVE_SPEED));
+                    case KeyEvent.VK_CONTROL -> updateCamera(camera.down(MOVE_SPEED));
+                }
             }
         });
     }
