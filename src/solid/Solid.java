@@ -8,10 +8,12 @@ import java.util.List;
 public abstract class Solid {
     protected List<Point3D> vertexBuffer = new ArrayList<>();
     protected List<Integer> indexBuffer = new ArrayList<>();
+
     protected void addEdge(int a, int b) {
         indexBuffer.add(a);
         indexBuffer.add(b);
     }
+
     protected Solid parent = null;
 
     public void setParent(Solid parent) {
@@ -65,6 +67,7 @@ public abstract class Solid {
     public List<Point3D> getVertexBuffer() {
         return vertexBuffer;
     }
+
     public Col getColor() {
         return color;
     }

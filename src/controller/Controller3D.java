@@ -29,7 +29,7 @@ public class Controller3D {
     private Mat4 orthoProj;
     private boolean perspective = true;
 
-    private static final double MOVE_SPEED = 0.1;
+    private static final double MOVE_SPEED = 0.03;
     private static final double TURN_SPEED = Math.toRadians(5);
     private static final double MOUSE_SENSITIVITY = 0.005;
     private int lastX, lastY;
@@ -42,7 +42,7 @@ public class Controller3D {
         this.panel = panel;
         this.lineRasterizer = new LineRasterizerDDA(panel.getRaster());
         this.camera = new Camera()
-                .withPosition(new Vec3D(0.25,-1.5,1))
+                .withPosition(new Vec3D(0.25, -1.5, 1))
                 .withAzimuth(Math.toRadians(90))
                 .withZenith(Math.toRadians(-22))
                 .withFirstPerson(true);
@@ -57,8 +57,6 @@ public class Controller3D {
                 camera.getViewMatrix(),
                 proj
         );
-        camera = camera.forward(0.1);
-
 
         axes.add(new Axis(1, 0, 0, 0xFF0000));
         axes.add(new Axis(0, 1, 0, 0x00FF00));
@@ -77,9 +75,9 @@ public class Controller3D {
         solids.add(sphere);
 
         Point3D start = new Point3D(-0.5, -0.5, 0);
-        Point3D end   = new Point3D( 0.5,  0.5, 0);
-        Point3D c1    = new Point3D(-0.5,  0.5, 1.2);
-        Point3D c2    = new Point3D( 0.5, -0.5, 1.2);
+        Point3D end = new Point3D(0.5, 0.5, 0);
+        Point3D c1 = new Point3D(-0.5, 0.5, 1.2);
+        Point3D c2 = new Point3D(0.5, -0.5, 1.2);
 
         curves.add(new CubicCurve(Cubic.BEZIER, start, c1, c2, end, 50, 0xFF8800));
 
@@ -101,6 +99,7 @@ public class Controller3D {
         renderer.setView(camera.getViewMatrix());
         drawScene();
     }
+
     private boolean transformSelected(int key) {
         switch (key) {
             case KeyEvent.VK_J -> selected.translate(-MOVE_STEP, 0, 0);
@@ -117,7 +116,9 @@ public class Controller3D {
             case KeyEvent.VK_B -> selected.rotate(0, 0, ROT_STEP);
             case KeyEvent.VK_N -> selected.scale(0.9);
             case KeyEvent.VK_M -> selected.scale(1.1);
-            default -> { return false; }
+            default -> {
+                return false;
+            }
         }
         return true;
     }
@@ -185,6 +186,7 @@ public class Controller3D {
             }
         });
     }
+
     private void drawScene() {
         panel.getRaster().clear();
         for (Solid axis : axes) {

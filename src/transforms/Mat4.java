@@ -366,7 +366,7 @@ public class Mat4 {
         if (this == obj) return true;
         if (!(obj instanceof Mat4)) return false;
         Mat4 other = (Mat4) obj;
-        return  getRow(0).equals(other.getRow(0))
+        return getRow(0).equals(other.getRow(0))
                 && getRow(1).equals(other.getRow(1))
                 && getRow(2).equals(other.getRow(2))
                 && getRow(3).equals(other.getRow(3));

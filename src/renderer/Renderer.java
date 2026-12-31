@@ -20,6 +20,7 @@ public class Renderer {
         this.view = view;
         this.proj = proj;
     }
+
     private boolean isInside(Point3D p) {
         double w = p.getW();
         return -w <= p.getX() && p.getX() <= w
@@ -85,17 +86,21 @@ public class Renderer {
         double cx = ax + t * dx, cy = ay + t * dy;
         return Math.hypot(px - cx, py - cy);
     }
-    public Vec3D transformToWindow(Vec3D vec){
-        return vec.mul(new Vec3D(1,-1,1))
-                .add(new Vec3D(1,1,0))
-                .mul(new Vec3D((width-1)/2.d,(height-1)/2.d,1));
+
+    public Vec3D transformToWindow(Vec3D vec) {
+        return vec.mul(new Vec3D(1, -1, 1))
+                .add(new Vec3D(1, 1, 0))
+                .mul(new Vec3D((width - 1) / 2.d, (height - 1) / 2.d, 1));
     }
+
     public void setLineRasterizer(LineRasterizer lineRasterizer) {
         this.lineRasterizer = lineRasterizer;
     }
+
     public void setView(Mat4 view) {
         this.view = view;
     }
+
     public void setProj(Mat4 proj) {
         this.proj = proj;
     }

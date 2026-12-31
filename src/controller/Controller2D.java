@@ -37,8 +37,6 @@ public class Controller2D {
     private static final int COLOR_NOT_CLIPPED = 0X808080;
 
 
-
-
     private enum Mode {LINE, POLYGON, FILL}
 
     private Mode mode = Mode.LINE;

@@ -7,9 +7,9 @@ public class Pyramid extends Solid {
     public Pyramid() {
         // podstava
         vertexBuffer.add(new Point3D(-0.5, -0.5, 0));   // v0
-        vertexBuffer.add(new Point3D( 0.5, -0.5, 0));   // v1
-        vertexBuffer.add(new Point3D( 0.5,  0.5, 0));   // v2
-        vertexBuffer.add(new Point3D(-0.5,  0.5, 0));   // v3
+        vertexBuffer.add(new Point3D(0.5, -0.5, 0));   // v1
+        vertexBuffer.add(new Point3D(0.5, 0.5, 0));   // v2
+        vertexBuffer.add(new Point3D(-0.5, 0.5, 0));   // v3
         // špička
         vertexBuffer.add(new Point3D(0, 0, 1));         // v4
 
